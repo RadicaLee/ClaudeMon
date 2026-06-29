@@ -37,7 +37,11 @@ public static class BurnRate
             return null;
 
         var minutesToLimit = (LimitPct - currentPct) / slopePerMinute.Value;
-        if (double.IsNaN(minutesToLimit) || double.IsInfinity(minutesToLimit) || minutesToLimit < 0)
+        // Reject non-finite, negative, or absurdly large projections. A positive but vanishingly
+        // slow burn rate yields a minutesToLimit that overflows TimeSpan (TimeSpan.FromMinutes
+        // throws) — and means you won't realistically reach the cap — so there's no meaningful ETA.
+        if (double.IsNaN(minutesToLimit) || double.IsInfinity(minutesToLimit)
+            || minutesToLimit < 0 || minutesToLimit > TimeSpan.MaxValue.TotalMinutes)
             return null;
 
         var eta = TimeSpan.FromMinutes(minutesToLimit);

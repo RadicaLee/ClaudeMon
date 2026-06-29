@@ -133,6 +133,22 @@ public class BurnRateTests
     }
 
     [Fact]
+    public void VanishinglySlowRise_ReturnsNull_InsteadOfOverflowing()
+    {
+        // A positive but vanishingly slow rise (~1e-9 pct/min) projects a time-to-limit far beyond
+        // TimeSpan's range. The estimate must come back null, not throw OverflowException — a
+        // taskbar click that opened the flyout crashed here.
+        var samples = new List<UsageSample>
+        {
+            new(T0, 50.0, null),
+            new(T0.AddMinutes(500), 50.0000005, null),
+            new(T0.AddMinutes(1000), 50.000001, null),
+        };
+
+        Assert.Null(BurnRate.EstimateTimeToLimit(samples, currentPct: 50, timeUntilReset: null));
+    }
+
+    [Fact]
     public void Format_Null_ShowsDash()
     {
         Assert.Equal("—", BurnRate.FormatTimeToLimit(null));
